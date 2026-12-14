@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberTrack AI</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    margin: 0;
+    padding: 15px;
+  }
+  h1 {
+    text-align: center;
+    color: #58a6ff;
+  }
+  .nav {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .nav a {
+    color: #58a6ff;
+    margin: 0 10px;
+    text-decoration: none;
+    font-weight: bold;
+  }
+  .progress-bar-bg {
+    background: #30363d;
+    border-radius: 10px;
+    overflow: hidden;
+    height: 25px;
+    margin-bottom: 20px;
+  }
+  .progress-bar-fill {
+    background: #3fb950;
+    height: 100%;
+    text-align: center;
+    color: white;
+    line-height: 25px;
+    font-size: 13px;
+  }
+  .streak {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 16px;
+    color: #f0883e;
+  }
+  .week-card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 15px;
+  }
+  .week-title {
+    font-size: 15px;
+    font-weight: bold;
+    color: #d2a8ff;
+    margin-bottom: 8px;
+  }
+  .topic {
+    display: flex;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #21262d;
+  }
+  .topic a {
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .checkbox {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #58a6ff;
+    border-radius: 4px;
+    margin-right: 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .checked {
+    background: #3fb950;
+    border-color: #3fb950;
+  }
+  .done-text {
+    text-decoration: line-through;
+    color: #8b949e;
+  }
+</style>
+</head>
+<body>
+
+<h1>🛡️ CyberTrack AI</h1>
+<div class="nav">
+  <a href="/">Home</a> | <a href="/resources">Resources</a>
+</div>
+
+<div class="progress-bar-bg">
+  <div class="progress-bar-fill" style="width: {{ percent }}%;">{{ percent }}% Complete</div>
+</div>
+
+<div class="streak">🔥 Streak: {{ progress.streak }} din</div>
+
+{% for week in roadmap %}
+<div class="week-card">
+  <div class="week-title">Week {{ week.week }}: {{ week.title }}</div>
+  {% for topic in week.topics %}
+  <div class="topic">
+    <a href="/toggle/{{ topic }}">
+      <div class="checkbox {% if topic in progress.completed %}checked{% endif %}">
+        {% if topic in progress.completed %}✓{% endif %}
+      </div>
+      <span class="{% if topic in progress.completed %}done-text{% endif %}">{{ topic }}</span>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+</body>
+</html>
+0
+
