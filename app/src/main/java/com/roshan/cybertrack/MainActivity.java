@@ -187,5 +187,5 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(this, "Permissions update ho gayi", Toast.LENGTH_SHORT).show();
         }
     }
-}0
+}
 
