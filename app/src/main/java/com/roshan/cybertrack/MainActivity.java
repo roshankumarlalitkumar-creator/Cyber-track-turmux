@@ -10,6 +10,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.provider.ContactsContract;
 import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -26,6 +28,9 @@ public class MainActivity extends AppCompatActivity {
     private static final int PERMISSION_REQUEST_CODE = 200;
 
     TextView statusText, resultText;
+    TextToSpeech tts;
+    boolean ttsReady = false;
+    boolean continueListening = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +41,25 @@ public class MainActivity extends AppCompatActivity {
         resultText = findViewById(R.id.resultText);
 
         requestNeededPermissions();
+
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                int r = tts.setLanguage(new Locale("hi", "IN"));
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts.setLanguage(Locale.US);
+                }
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String id) {}
+                    @Override public void onError(String id) {
+                        runOnUiThread(() -> restartListening());
+                    }
+                    @Override public void onDone(String id) {
+                        runOnUiThread(() -> restartListening());
+                    }
+                });
+                ttsReady = true;
+            }
+        });
 
         // App khulte hi 1.5 second baad automatic sunna shuru karega
         new Handler().postDelayed(this::startVoiceRecognition, 1500);
@@ -93,8 +117,23 @@ public class MainActivity extends AppCompatActivity {
                     processCommand(spokenText.toLowerCase(Locale.getDefault()));
                 }
             }
-            // Chahe command samjha ho ya nahi, dobara sunna shuru kar do (loop)
-            new Handler().postDelayed(this::startVoiceRecognition, 1000);
+            // Agar app ne kuch bola nahi, tabhi seedha dobara sunna shuru karo
+            if (!continueListening) {
+                new Handler().postDelayed(this::startVoiceRecognition, 1000);
+            }
+        }
+    }
+
+    private void restartListening() {
+        continueListening = false;
+        new Handler().postDelayed(this::startVoiceRecognition, 700);
+    }
+
+    private void say(String text) {
+        statusText.setText(text);
+        if (ttsReady) {
+            continueListening = true;
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "utt1");
         }
     }
 
@@ -107,7 +146,7 @@ public class MainActivity extends AppCompatActivity {
             if (!name.isEmpty()) {
                 makeCallToContact(name);
             } else {
-                Toast.makeText(this, "Kisko call karna hai, naam nahi mila", Toast.LENGTH_SHORT).show();
+                say("Kisko call karna hai, naam nahi mila");
             }
         }
         else if (command.contains("kholo") || command.contains("khol")) {
@@ -117,7 +156,7 @@ public class MainActivity extends AppCompatActivity {
             openApp(appName);
         }
         else {
-            statusText.setText("Samajh nahi aaya, dobara bolo");
+            say("Samajh nahi aaya, dobara bolo");
         }
     }
 
@@ -125,7 +164,7 @@ public class MainActivity extends AppCompatActivity {
         String phoneNumber = findContactNumber(name);
 
         if (phoneNumber == null) {
-            Toast.makeText(this, name + " contact me nahi mila", Toast.LENGTH_SHORT).show();
+            say(name + " contact me nahi mila");
             return;
         }
 
@@ -133,6 +172,7 @@ public class MainActivity extends AppCompatActivity {
                 == PackageManager.PERMISSION_GRANTED) {
             Intent callIntent = new Intent(Intent.ACTION_CALL);
             callIntent.setData(Uri.parse("tel:" + phoneNumber));
+            say(name + " ko call kar raha hu");
             startActivity(callIntent);
         } else {
             Toast.makeText(this, "Call permission nahi hai", Toast.LENGTH_SHORT).show();
@@ -170,13 +210,23 @@ public class MainActivity extends AppCompatActivity {
         if (packageName != null) {
             Intent launchIntent = getPackageManager().getLaunchIntentForPackage(packageName);
             if (launchIntent != null) {
+                say(appName + " khol raha hu");
                 startActivity(launchIntent);
             } else {
-                Toast.makeText(this, appName + " install nahi hai", Toast.LENGTH_SHORT).show();
+                say(appName + " install nahi hai");
             }
         } else {
-            Toast.makeText(this, appName + " nahi mila list me", Toast.LENGTH_SHORT).show();
+            say(appName + " list me nahi hai");
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+        super.onDestroy();
     }
 
     @Override
